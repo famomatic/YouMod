@@ -61,12 +61,14 @@ NSString *YMNetLog(void) {
     if (url) YMNetRequest(url, @"fetcher");
     if (!url || !YMNetInteresting(url) || !handler) { %orig; return; }
     __weak id weakSelf = self;
-    %orig(^(NSData *data, NSError *error) {
+    // The wrapper is built first: Logos cannot parse a block literal inside %orig( ... )
+    void (^wrapped)(NSData *, NSError *) = ^(NSData *data, NSError *error) {
         NSInteger status = 0;
         @try { id s = [weakSelf valueForKey:@"statusCode"]; status = [s integerValue]; } @catch (__unused NSException *e) {}
         YMNetResponse(url, status, error);
         handler(data, error);
-    });
+    };
+    %orig(wrapped);
 }
 %end
 
@@ -75,10 +77,12 @@ NSString *YMNetLog(void) {
     NSURL *url = [request isKindOfClass:[NSURLRequest class]] ? request.URL : nil;
     if (url) YMNetRequest(url, @"session");
     if (!url || !YMNetInteresting(url) || !handler) return %orig;
-    return %orig(request, ^(NSData *data, NSURLResponse *response, NSError *error) {
-        YMNetResponse(url, [response isKindOfClass:[NSHTTPURLResponse class]] ? [(NSHTTPURLResponse *)response statusCode] : 0, error);
+    void (^wrapped)(NSData *, NSURLResponse *, NSError *) = ^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? [(NSHTTPURLResponse *)response statusCode] : 0;
+        YMNetResponse(url, status, error);
         handler(data, response, error);
-    });
+    };
+    return %orig(request, wrapped);
 }
 %end
 

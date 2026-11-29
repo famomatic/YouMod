@@ -105,20 +105,24 @@ static NSURLRequest *YMSpoofedCopy(NSURLRequest *request, NSData *uploadBody, NS
 %group SpoofPlayerClient
 %hook NSURLSession
 - (id)dataTaskWithRequest:(NSURLRequest *)request {
-    return %orig(YMSpoofedCopy(request, nil, NULL));
+    NSURLRequest *r = YMSpoofedCopy(request, nil, NULL);
+    return %orig(r);
 }
 - (id)dataTaskWithRequest:(NSURLRequest *)request completionHandler:(id)handler {
-    return %orig(YMSpoofedCopy(request, nil, NULL), handler);
+    NSURLRequest *r = YMSpoofedCopy(request, nil, NULL);
+    return %orig(r, handler);
 }
 - (id)uploadTaskWithRequest:(NSURLRequest *)request fromData:(NSData *)data {
     NSData *body = nil;
     NSURLRequest *r = YMSpoofedCopy(request, data, &body);
-    return %orig(r, body ?: data);
+    NSData *useData = body ? body : data;
+    return %orig(r, useData);
 }
 - (id)uploadTaskWithRequest:(NSURLRequest *)request fromData:(NSData *)data completionHandler:(id)handler {
     NSData *body = nil;
     NSURLRequest *r = YMSpoofedCopy(request, data, &body);
-    return %orig(r, body ?: data, handler);
+    NSData *useData = body ? body : data;
+    return %orig(r, useData, handler);
 }
 %end
 
